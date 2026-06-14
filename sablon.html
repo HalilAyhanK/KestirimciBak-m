@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kestirimci Bakım Panosu</title>
+<style>
+  :root{
+    --bg:#0e1320; --panel:#161d2e; --panel2:#1c2435; --kenar:#2a3447;
+    --yazi:#e7edf7; --soluk:#93a0b6; --mavi:#3b82f6;
+    --yesil:#22c55e; --sari:#eab308; --turuncu:#f97316; --kirmizi:#ef4444;
+    --golge:0 6px 24px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--yazi);font-family:-apple-system,"Segoe UI",Roboto,Inter,system-ui,sans-serif;font-size:14px;line-height:1.5}
+  .app{display:flex;min-height:100vh}
+  .gizli{display:none !important}
+  a{color:var(--mavi)}
+
+  /* ---- Sidebar ---- */
+  .sidebar{width:232px;flex:0 0 232px;background:var(--panel);border-right:1px solid var(--kenar);
+    display:flex;flex-direction:column;padding:18px 14px;position:sticky;top:0;height:100vh}
+  .marka{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px;margin:2px 6px 18px}
+  .marka .nok{width:11px;height:11px;border-radius:50%;background:var(--yesil);box-shadow:0 0 10px var(--yesil)}
+  .nav-btn{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:none;border:none;
+    color:var(--soluk);font-size:14px;font-weight:600;padding:11px 12px;border-radius:9px;cursor:pointer;margin-bottom:3px}
+  .nav-btn:hover{background:var(--panel2);color:var(--yazi)}
+  .nav-btn.aktif{background:var(--mavi);color:#fff}
+  .nav-btn .ik{font-size:16px;width:20px;text-align:center}
+  .yan-alt{margin-top:auto;font-size:11.5px;color:var(--soluk);padding:12px 8px 2px;border-top:1px solid var(--kenar)}
+  .yan-alt b{color:var(--yazi)}
+
+  /* ---- İçerik ---- */
+  .content{flex:1;min-width:0;padding:22px 26px 40px}
+  .ust{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+  .ust h1{font-size:21px;margin:0 0 3px}
+  .ust p{margin:0;color:var(--soluk);font-size:13px;max-width:680px}
+  .demo{font-size:11.5px;color:var(--sari);background:#eab30818;border:1px solid #eab30844;padding:6px 11px;border-radius:20px;white-space:nowrap}
+
+  /* ---- Kartlar / grid ---- */
+  .kart{background:var(--panel);border:1px solid var(--kenar);border-radius:14px;padding:18px;box-shadow:var(--golge)}
+  .kpi-row{display:grid;grid-template-columns:repeat(6,1fr);gap:13px;margin-bottom:20px}
+  .kpi{background:var(--panel);border:1px solid var(--kenar);border-radius:14px;padding:15px 16px}
+  .kpi .v{font-size:27px;font-weight:800;line-height:1.1}
+  .kpi .e{font-size:12px;color:var(--soluk);margin-top:5px;font-weight:600}
+  .kpi .nokta{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .baslik2{font-size:15px;font-weight:700;margin:0 0 4px}
+  .yardim{color:var(--soluk);font-size:12.5px;margin:0 0 14px}
+
+  /* ---- Filo ızgara ---- */
+  .arac{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .arac select,.arac input{background:var(--panel2);border:1px solid var(--kenar);color:var(--yazi);
+    padding:8px 11px;border-radius:9px;font-size:13px;font-family:inherit}
+  .izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:7px}
+  .tile{aspect-ratio:1;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:700;
+    cursor:pointer;transition:transform .08s;border:1px solid rgba(255,255,255,.12)}
+  .tile:hover{transform:scale(1.13);z-index:2;box-shadow:var(--golge)}
+  .lejant{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:12px;color:var(--soluk)}
+  .lejant span{display:inline-flex;align-items:center;gap:6px}
+  .lejant i{width:11px;height:11px;border-radius:3px;display:inline-block}
+
+  /* ---- Tablo ---- */
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--kenar)}
+  th{color:var(--soluk);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.3px}
+  tbody tr:hover{background:var(--panel2)}
+  .rozet{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700}
+  .mini-btn{background:var(--mavi);color:#fff;border:none;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:12.5px;font-weight:600}
+  .mini-btn:hover{filter:brightness(1.1)}
+
+  /* ---- Sağlık halkası ---- */
+  .ring{position:relative;width:150px;height:150px;border-radius:50%;display:grid;place-items:center;
+    background:conic-gradient(var(--c) calc(var(--p)*1%), #29354a 0)}
+  .ring::before{content:"";position:absolute;width:112px;height:112px;border-radius:50%;background:var(--panel)}
+  .ring .val{position:relative;font-size:36px;font-weight:800}
+  .ring .lbl{position:relative;font-size:10.5px;letter-spacing:2px;color:var(--soluk);margin-top:-4px}
+
+  /* ---- Sensör kartları ---- */
+  .sensor-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .sensor{background:var(--panel2);border:1px solid var(--kenar);border-radius:12px;padding:14px}
+  .sensor .ad{font-size:12px;color:var(--soluk);font-weight:600}
+  .sensor .deg{font-size:22px;font-weight:800;margin:4px 0}
+  .zrozet{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:14px}
+  .komp{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--kenar);margin-bottom:8px}
+  .komp.riskli{border-color:var(--turuncu);background:#f9731614}
+  .bar-cizgi{height:7px;border-radius:4px;background:#29354a;overflow:hidden;margin-top:6px}
+  .bar-cizgi > i{display:block;height:100%;border-radius:4px}
+
+  /* ---- Metrik kutuları ---- */
+  .metrik-row{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:16px}
+  .metrik{background:var(--panel2);border:1px solid var(--kenar);border-radius:12px;padding:15px}
+  .metrik .v{font-size:25px;font-weight:800}
+  .metrik .e{font-size:12px;color:var(--soluk);margin-top:4px}
+  .not-kutu{background:#3b82f612;border:1px solid #3b82f640;border-radius:12px;padding:14px 16px;font-size:13px;color:#cdd9ee}
+  .oneri-kutu{border-radius:12px;padding:14px 16px;font-size:13.5px;font-weight:600;line-height:1.55}
+
+  /* ---- Simülatör ---- */
+  .slider-sat{margin-bottom:18px}
+  .slider-sat label{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:7px}
+  .slider-sat label .v{color:var(--mavi);font-weight:800}
+  input[type=range]{width:100%;accent-color:var(--mavi)}
+  .zsat{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:12.5px}
+  .zsat .ad{width:74px;color:var(--soluk);font-weight:600}
+  .zbar{flex:1;height:18px;background:var(--panel2);border:1px solid var(--kenar);border-radius:5px;position:relative;overflow:hidden}
+  .zbar .orta{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--soluk);opacity:.5}
+  .zbar > i{position:absolute;top:2px;bottom:2px;border-radius:3px}
+  canvas{max-width:100%}
+  .grafik{position:relative;height:300px;width:100%}   /* Chart.js sonsuz-büyümeyi engeller */
+  .yukle-btn{background:var(--mavi);color:#fff;border:none;padding:8px 14px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+  .yukle-btn:hover{filter:brightness(1.12)}
+  .overlay{position:fixed;inset:0;background:rgba(8,11,18,.8);display:grid;place-items:center;z-index:50}
+  .overlay-kutu{background:var(--panel);border:1px solid var(--kenar);border-radius:14px;padding:26px 36px;text-align:center;box-shadow:var(--golge);font-weight:600}
+  .spin{width:38px;height:38px;border:4px solid var(--kenar);border-top-color:var(--mavi);border-radius:50%;margin:0 auto 14px;animation:don 1s linear infinite}
+  @keyframes don{to{transform:rotate(360deg)}}
+  @media(max-width:920px){
+    .app{flex-direction:column}
+    .sidebar{width:100%;height:auto;flex:0 0 auto;align-items:center;flex-direction:row;position:static;overflow-x:auto;gap:4px;padding:10px}
+    .marka{display:none}
+    .nav-btn{margin:0;white-space:nowrap;width:auto}
+    .yan-alt{display:none}
+    .kpi-row{grid-template-columns:repeat(3,1fr)}
+    .grid2,.grid3{grid-template-columns:1fr !important}   /* satır içi sütun oranlarını da ez */
+    .sensor-grid,.metrik-row{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="marka"><span class="nok"></span> Kestirimci Bakım</div>
+    <button class="nav-btn aktif" data-p="filo"   onclick="goster('filo')"><span class="ik">▦</span> Filo Görünümü</button>
+    <button class="nav-btn"       data-p="makine" onclick="goster('makine')"><span class="ik">◉</span> Makine Detayı</button>
+    <button class="nav-btn"       data-p="gosterge" onclick="goster('gosterge')"><span class="ik">📊</span> Gösterge Paneli</button>
+    <button class="nav-btn"       data-p="analiz" onclick="goster('analiz')"><span class="ik">🧪</span> Anomali &amp; Doğrulama</button>
+    <button class="nav-btn"       data-p="sim"    onclick="goster('sim')"><span class="ik">🎚</span> Simülasyon</button>
+    <div class="yan-alt">
+      <div>Referans an: <b id="ref-an">—</b></div>
+      <div style="margin-top:6px">Yöntem: <b>Unsupervised anomali tespiti</b> (etiketsiz)</div>
+      <div style="margin-top:6px">Veri: <b>Azure PdM</b> · <span id="olcum">—</span> ölçüm</div>
+    </div>
+  </aside>
+
+  <main class="content">
+    <div class="ust">
+      <div><h1 id="sayfa-baslik">Filo Görünümü</h1><p id="sayfa-alt"></p></div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button class="yukle-btn" onclick="document.getElementById('csv-input').click()">📁 CSV / JSON Yükle</button>
+        <input id="csv-input" type="file" accept=".csv,.json" multiple style="display:none" onchange="csvYukle(this.files);this.value=''">
+        <div class="demo" id="demo-not" style="display:none"></div>
+      </div>
+    </div>
+
+    <!-- ================= FİLO ================= -->
+    <section id="sayfa-filo" class="sayfa">
+      <div class="kpi-row" id="kpi-row"></div>
+      <div class="grid2" style="grid-template-columns:1.35fr 1fr">
+        <div class="kart">
+          <h3 class="baslik2">Makine Haritası</h3>
+          <p class="yardim">Her kare bir makine. Renk = sağlık durumu. Üzerine gelin, tıklayın → detay.</p>
+          <div class="arac">
+            <select id="f-seviye" onchange="renderFilo()">
+              <option value="hepsi">Tüm seviyeler</option>
+              <option value="Kritik">Sadece Kritik</option>
+              <option value="Uyarı">Sadece Uyarı</option>
+              <option value="İzle">Sadece İzle</option>
+              <option value="Sağlıklı">Sadece Sağlıklı</option>
+            </select>
+            <select id="f-sira" onchange="renderFilo()">
+              <option value="saglik">Sağlığa göre (kötü→iyi)</option>
+              <option value="saglik-ters">Sağlığa göre (iyi→kötü)</option>
+              <option value="id">Makine no</option>
+            </select>
+            <input id="f-ara" type="search" placeholder="Makine no ara…" oninput="renderFilo()" style="width:150px">
+          </div>
+          <div class="izgara" id="izgara"></div>
+          <div class="lejant">
+            <span><i style="background:var(--yesil)"></i> Sağlıklı</span>
+            <span><i style="background:var(--sari)"></i> İzle</span>
+            <span><i style="background:var(--turuncu)"></i> Uyarı</span>
+            <span><i style="background:var(--kirmizi)"></i> Kritik</span>
+          </div>
+        </div>
+        <div class="kart">
+          <h3 class="baslik2">Acil Aksiyon Listesi</h3>
+          <p class="yardim">Sağlıklı olmayan makineler, en kötüden başlayarak.</p>
+          <div id="acil-liste" style="max-height:520px;overflow:auto"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= MAKİNE DETAYI ================= -->
+    <section id="sayfa-makine" class="sayfa gizli">
+      <div class="arac" style="margin-bottom:16px">
+        <button class="mini-btn" style="background:var(--panel2)" onclick="makineGez(-1)">‹ Önceki</button>
+        <select id="m-sec" onchange="renderMakine(+this.value)" style="min-width:240px"></select>
+        <button class="mini-btn" style="background:var(--panel2)" onclick="makineGez(1)">Sonraki ›</button>
+      </div>
+      <div class="grid2" style="grid-template-columns:300px 1fr;margin-bottom:16px">
+        <div class="kart" style="display:flex;flex-direction:column;align-items:center;gap:12px">
+          <div id="m-ring"></div>
+          <div id="m-rozet"></div>
+          <div style="text-align:center;color:var(--soluk);font-size:13px" id="m-bilgi"></div>
+        </div>
+        <div class="kart">
+          <h3 class="baslik2">Öneri</h3>
+          <div id="m-oneri" class="oneri-kutu"></div>
+          <div id="m-rul" style="margin-top:10px"></div>
+          <h3 class="baslik2" style="margin-top:18px">Sensör Değerleri <span style="font-weight:400;color:var(--soluk);font-size:12px">(sapma = normalden kaç σ uzakta)</span></h3>
+          <div class="sensor-grid" id="m-sensorler"></div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="kart">
+          <h3 class="baslik2">Komponent Durumu</h3>
+          <p class="yardim">Son bakımdan bu yana geçen gün. Turuncu = bakım aralığı aşılmış (riskli).</p>
+          <div id="m-komp"></div>
+          <div id="m-hata" style="margin-top:10px;font-size:13px;color:var(--soluk)"></div>
+        </div>
+        <div class="kart">
+          <h3 class="baslik2">Yıllık Trend</h3>
+          <div class="arac" id="m-metrik-btn" style="margin-bottom:10px"></div>
+          <div class="grafik"><canvas id="cizimTrend"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= GÖSTERGE ================= -->
+    <section id="sayfa-gosterge" class="sayfa gizli">
+      <div class="grid2">
+        <div class="kart"><h3 class="baslik2">Sağlık Skoru Dağılımı</h3><p class="yardim">Filodaki makinelerin sağlık skoruna göre dağılımı.</p><div class="grafik"><canvas id="cizimHist"></canvas></div></div>
+        <div class="kart"><h3 class="baslik2">Anomaliyi Süren Sensörler</h3><p class="yardim">Anomali anlarında en çok sapan sensörler — neye odaklanılmalı.</p><div class="grafik"><canvas id="cizimSensor"></canvas></div></div>
+        <div class="kart"><h3 class="baslik2">Model Bazında Ortalama Sağlık</h3><p class="yardim">Makine modeli tipine göre ortalama sağlık skoru.</p><div class="grafik"><canvas id="cizimModel"></canvas></div></div>
+        <div class="kart"><h3 class="baslik2">Yaş Bandına Göre Sağlık</h3><p class="yardim">Makine yaşı ile sağlık ilişkisi.</p><div class="grafik"><canvas id="cizimYas"></canvas></div></div>
+      </div>
+    </section>
+
+    <!-- ================= ANALİZ / DOĞRULAMA ================= -->
+    <section id="sayfa-analiz" class="sayfa gizli">
+      <div class="not-kutu" style="margin-bottom:16px">
+        <b>Yöntem (etiketsiz / unsupervised):</b> Model, makinelerin <b>normal davranışını</b> öğrenir ve sapmaları
+        “anomali” olarak işaretler — geçmiş arıza kaydına ihtiyaç duymaz. Skor, <b>global robust Mahalanobis</b> (tüm filoya
+        göre) ile <b>makine-bazlı sapmanın</b> (kendi normaline göre) birleşimidir; <b>Isolation Forest</b> bağımsız olarak
+        doğrular. <b>Aşağıdaki doğrulama yalnızca yöntemin işe yaradığını göstermek içindir;</b> gerçek sahada arıza kaydı
+        gerekmez.
+      </div>
+      <div class="metrik-row" id="analiz-metrik"></div>
+      <div class="grid2" id="analiz-grafikler">
+        <div class="kart">
+          <h3 class="baslik2">Yakalama / Yanlış Alarm Eğrisi</h3>
+          <p class="yardim">Eşik gevşedikçe daha çok arıza yakalanır ama yanlış alarm artar. Operasyon noktası bu denge üzerinde seçilir.</p>
+          <div class="grafik"><canvas id="cizimEgri"></canvas></div>
+        </div>
+        <div class="kart">
+          <h3 class="baslik2">Örnek Vaka — Arıza Öncesi</h3>
+          <p class="yardim" id="ornek-alt"></p>
+          <div class="grafik"><canvas id="cizimOrnek"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SİMÜLASYON ================= -->
+    <section id="sayfa-sim" class="sayfa gizli">
+      <div class="grid2" style="grid-template-columns:1fr 320px">
+        <div class="kart">
+          <h3 class="baslik2">Sensör Değerlerini Deneyin</h3>
+          <p class="yardim">Kaydırıcıları oynatın; anlık sağlık skoru sağda güncellenir. <b>Yaklaşık</b> tahmindir
+            (anlık değerleri genel normale kıyaslar).</p>
+          <div id="sim-sliderlar"></div>
+          <button class="mini-btn" style="background:var(--panel2);margin-top:4px" onclick="simSifirla()">↺ Normale döndür</button>
+        </div>
+        <div class="kart" style="display:flex;flex-direction:column;align-items:center;gap:14px">
+          <div id="sim-ring"></div>
+          <div id="sim-rozet"></div>
+          <div style="width:100%">
+            <div style="font-size:12px;color:var(--soluk);font-weight:600;margin-bottom:10px">Sensör sapmaları (σ)</div>
+            <div id="sim-zbarlar"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="yukleniyor" class="overlay gizli"><div class="overlay-kutu"><div class="spin"></div><div id="yukleniyor-yazi">Veri işleniyor…</div></div></div>
+<div id="eslestir" class="overlay gizli"><div class="overlay-kutu" style="max-width:540px;text-align:left">
+  <div style="font-weight:800;font-size:16px;margin-bottom:3px">Veri Hazırlama — Kolon Eşleştirme</div>
+  <div style="font-size:12.5px;color:var(--soluk);margin-bottom:10px">Dosyanızın kolon adları farklı. Aşağıda her gerekli alanı dosyanızdaki kolonla eşleştirin — tahminler otomatik dolduruldu. Geçersiz/eksik satırlar otomatik temizlenir.</div>
+  <div style="font-size:12px;color:var(--mavi);margin-bottom:10px">Kaynak: <span id="es-kaynak">—</span></div>
+  <div id="es-satirlar"></div>
+  <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--kenar);display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12.5px;color:var(--yazi)">
+    <label style="cursor:pointer"><input type="checkbox" id="es-tarihyok" onchange="esOnizle()"> Tarih kolonu yok → saatlik üret</label>
+    <label style="cursor:pointer"><input type="checkbox" id="es-makineyok" onchange="esOnizle()"> Makine kolonu yok → tek makine</label>
+    <label style="cursor:pointer"><input type="checkbox" id="es-virgul" onchange="esOnizle()"> Ondalık ayırıcı virgül (1,5)</label>
+    <label style="cursor:pointer"><input type="checkbox" id="es-doldur" onchange="esOnizle()"> Eksikleri doldur (atma)</label>
+  </div>
+  <div id="es-onizle" style="margin-top:10px"></div>
+  <div id="es-uyari" style="color:#ef4444;font-size:12px;min-height:16px;margin-top:6px"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+    <button class="yukle-btn" style="background:var(--panel2);color:var(--yazi);border:1px solid var(--kenar)" onclick="eslestirKapat()">İptal</button>
+    <button class="yukle-btn" onclick="eslestirUygula()">Analiz Et</button>
+  </div>
+</div></div>
+
+<script>/*__CHARTJS__*/</script>
+<script>let VERI = /*__VERI__*/;</script>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const RENK={'Sağlıklı':'var(--yesil)','İzle':'var(--sari)','Uyarı':'var(--turuncu)','Kritik':'var(--kirmizi)'};
+const HEX ={'Sağlıklı':'#22c55e','İzle':'#eab308','Uyarı':'#f97316','Kritik':'#ef4444'};
+let SENS=VERI.meta.sensorler, STR=VERI.meta.sensor_tr, SBR=VERI.meta.sensor_birim;
+let M=VERI.makineler, idmap=Object.fromEntries(M.map(m=>[m.id,m]));
+function veriBagla(){ SENS=VERI.meta.sensorler; STR=VERI.meta.sensor_tr; SBR=VERI.meta.sensor_birim; M=VERI.makineler; idmap=Object.fromEntries(M.map(m=>[m.id,m])); }
+const BASLIK={
+  filo:['Filo Görünümü','100 makinenin anlık sağlık durumu, harita ve acil aksiyon listesi.'],
+  makine:['Makine Detayı','Tek makinenin sensörleri, komponentleri, geçmişi ve yıllık trendi.'],
+  gosterge:['Gösterge Paneli','Filo genelinde dağılımlar ve sensör analizleri.'],
+  analiz:['Anomali & Doğrulama','Yöntem ve gerçek arızalarla doğrulama sonuçları.'],
+  sim:['Simülasyon','Sensör değerlerini deneyerek anlık sağlık tahmini.']
+};
+const CH={};
+function chart(id,cfg){ if(CH[id]) CH[id].destroy(); CH[id]=new Chart(document.getElementById(id),cfg); }
+Chart.defaults.color='#93a0b6'; Chart.defaults.font.family='-apple-system,Segoe UI,Roboto,sans-serif';
+Chart.defaults.borderColor='#2a3447'; Chart.defaults.plugins.legend.labels.boxWidth=12;
+
+function sev(h){ return h>=70?'Sağlıklı':h>=50?'İzle':h>=30?'Uyarı':'Kritik'; }
+function ring(h,boyut){ const c=HEX[sev(h)]; const k=boyut||150;
+  return `<div class="ring" style="--p:${h};--c:${c};width:${k}px;height:${k}px">
+    <span class="val" style="color:${c}">${Math.round(h)}</span><span class="lbl">SAĞLIK</span></div>`; }
+function rozet(s){ const c=HEX[s]; return `<span class="rozet" style="background:${c}22;color:${c};border:1px solid ${c}66">${s}</span>`; }
+function zRenk(z){ z=Math.abs(z); return z<1.5?'#22c55e':z<2.5?'#eab308':'#ef4444'; }
+
+function goster(p,arg){
+  $$('.nav-btn').forEach(b=>b.classList.toggle('aktif',b.dataset.p===p));
+  $$('.sayfa').forEach(s=>s.classList.toggle('gizli',s.id!=='sayfa-'+p));
+  $('#sayfa-baslik').textContent=BASLIK[p][0]; $('#sayfa-alt').textContent=BASLIK[p][1];
+  ({filo:renderFilo,makine:renderMakine,gosterge:renderGosterge,analiz:renderAnaliz,sim:renderSim}[p])(arg);
+}
+
+/* ---------------- FİLO ---------------- */
+function renderFilo(){
+  const f=VERI.filo;
+  $('#kpi-row').innerHTML=[
+    ['Toplam Makine',f.toplam,'var(--mavi)'],
+    ['Ortalama Sağlık',f.ort_saglik,'var(--mavi)'],
+    ['Sağlıklı',f.saglikli,'var(--yesil)'],
+    ['İzle',f.izle,'var(--sari)'],
+    ['Uyarı',f.uyari,'var(--turuncu)'],
+    ['Kritik',f.kritik,'var(--kirmizi)']
+  ].map(([e,v,c])=>`<div class="kpi"><div class="v" style="color:${c}">${v}</div>
+     <div class="e"><span class="nokta" style="background:${c}"></span>${e}</div></div>`).join('');
+
+  const sv=$('#f-seviye').value, sira=$('#f-sira').value, ara=$('#f-ara').value.trim();
+  let liste=M.slice();
+  if(sv!=='hepsi') liste=liste.filter(m=>m.seviye===sv);
+  if(ara) liste=liste.filter(m=>String(m.id).includes(ara));
+  if(sira==='saglik') liste.sort((a,b)=>a.saglik-b.saglik);
+  else if(sira==='saglik-ters') liste.sort((a,b)=>b.saglik-a.saglik);
+  else liste.sort((a,b)=>a.id-b.id);
+
+  $('#izgara').innerHTML=liste.map(m=>{
+    const koyu=(m.seviye==='Sağlıklı'||m.seviye==='İzle');
+    return `<div class="tile" style="background:${HEX[m.seviye]};color:${koyu?'#0b1220':'#fff'}"
+      title="Makine ${m.id} · ${m.model} · ${m.seviye}\nSağlık: ${m.saglik}\n${m.oneri}"
+      onclick="goster('makine',${m.id})">${m.id}</div>`;
+  }).join('') || `<p class="yardim">Bu filtreyle makine yok.</p>`;
+
+  const acil=M.filter(m=>m.seviye!=='Sağlıklı').sort((a,b)=>a.saglik-b.saglik);
+  $('#acil-liste').innerHTML = acil.length? `<table><thead><tr>
+    <th>No</th><th>Sağlık</th><th>Durum</th><th>Riskli</th><th></th></tr></thead><tbody>`+
+    acil.map(m=>`<tr><td><b>#${m.id}</b><br><span style="color:var(--soluk);font-size:11px">${m.model}</span></td>
+      <td style="font-weight:800;color:${HEX[m.seviye]}">${m.saglik}</td>
+      <td>${rozet(m.seviye)}</td>
+      <td style="font-size:12px">${m.riskli_komponent}<br><span style="color:var(--soluk);font-size:11px">${m.son_hatalar} hata/30g</span></td>
+      <td><button class="mini-btn" onclick="goster('makine',${m.id})">Detay</button></td></tr>`).join('')
+    +`</tbody></table>` : `<p class="yardim" style="color:var(--yesil)">✓ Acil aksiyon gerektiren makine yok.</p>`;
+}
+
+/* ---------------- MAKİNE DETAYI ---------------- */
+let aktifMakine=null;
+function rulSatir(et,deg,col,bg){
+  return `<div style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:${bg};border:1px solid ${col}44">
+    <span style="font-size:18px">⏳</span>
+    <div><div style="font-size:11.5px;color:var(--soluk)">${et}</div>
+    <div style="font-weight:800;color:${col};font-size:14px">${deg}</div></div></div>`; }
+function rulHtml(r){
+  if(!r) return '';
+  if(r.durum==='yetersiz veri') return rulSatir('Kalan ömür (RUL)','Yetersiz veri','#94a3b8','#94a3b814');
+  if(r.durum==='stabil')        return rulSatir('Kalan ömür (RUL)','Stabil — yakın vadede risk yok','#22c55e','#22c55e14');
+  if(r.durum==='kritik')        return rulSatir('Kalan ömür (RUL)','≈ 0 gün — şimdiden kritik','#ef4444','#ef444418');
+  const band=r.band?` (${r.band[0]}–${r.band[1]} gün)`:'';
+  const uya=(r.rul_uyari!=null)?` · Uyarı’ya ~${r.rul_uyari} gün`:'';
+  const col=r.rul<=14?'#ef4444':r.rul<=45?'#f97316':'#eab308';
+  return rulSatir('Tahmini kalan ömür — Kritik(30) eşiğine', `~${r.rul} gün${band}${uya}`, col, col+'18'); }
+function renderMakine(id){
+  if(!$('#m-sec').options.length)
+    $('#m-sec').innerHTML=M.map(m=>`<option value="${m.id}">Makine #${m.id} — ${m.model} (${m.seviye})</option>`).join('');
+  id=id||aktifMakine||M[0].id; aktifMakine=id; $('#m-sec').value=id;
+  const m=idmap[id];
+  $('#m-ring').innerHTML=ring(m.saglik);
+  $('#m-rozet').innerHTML=rozet(m.seviye);
+  $('#m-bilgi').innerHTML=`<b style="color:var(--yazi);font-size:15px">Makine #${m.id}</b><br>${m.model} · ${m.yas} yaşında`;
+  const ob = m.saglik>=70?'#22c55e':m.saglik>=50?'#eab308':m.saglik>=30?'#f97316':'#ef4444';
+  $('#m-oneri').style.background=ob+'18'; $('#m-oneri').style.border='1px solid '+ob+'55'; $('#m-oneri').style.color='#e7edf7';
+  $('#m-oneri').textContent=m.oneri;
+  $('#m-rul').innerHTML=rulHtml(m.rul);
+
+  $('#m-sensorler').innerHTML=SENS.map(s=>{
+    const z=m.z[s], c=zRenk(z);
+    return `<div class="sensor"><div class="ad">${STR[s]}</div>
+      <div class="deg">${m.sensorler[s]}<span style="font-size:12px;color:var(--soluk)"> ${SBR[s]}</span></div>
+      <span class="zrozet" style="background:${c}22;color:${c}">${z>0?'+':''}${z} σ</span></div>`;
+  }).join('');
+
+  const km=m.komp_gun;
+  $('#m-komp').innerHTML=Object.keys(km).map((k,i)=>{
+    const g=km[k], asili=g>180;   // bakım aralığı (180 gün) aşılmış = riskli (turuncu)
+    return `<div class="komp ${asili?'riskli':''}"><span>Komponent ${i+1}${asili?' ⚠':''}</span>
+      <b style="color:${asili?'var(--turuncu)':'var(--yazi)'}">${g>900?'—':g+' gün'}</b></div>`;
+  }).join('');
+  $('#m-hata').innerHTML=`Son 30 günde <b style="color:${m.son_hatalar>=3?'var(--turuncu)':'var(--yazi)'}">${m.son_hatalar}</b> hata sinyali · Riskli komponent: <b>${m.riskli_komponent}</b>`;
+
+  if(!$('#m-metrik-btn').children.length){
+    $('#m-metrik-btn').innerHTML=['saglik',...SENS].map((mt,i)=>
+      `<button class="mini-btn metrik-b" style="background:${i?'var(--panel2)':'var(--mavi)'}" data-m="${mt}"
+        onclick="trendMetrik('${mt}')">${mt==='saglik'?'Sağlık':STR[mt]}</button>`).join('');
+  }
+  trendMetrik(window._trendM||'saglik');
+}
+function trendMetrik(mt){
+  window._trendM=mt;
+  $$('#m-metrik-btn .metrik-b').forEach(b=>b.style.background=b.dataset.m===mt?'var(--mavi)':'var(--panel2)');
+  const m=idmap[aktifMakine], t=m.trend, ds=[];
+  if(mt==='saglik'){
+    ds.push({label:'Sağlık',data:t.saglik,borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.15)',fill:true,pointRadius:0,borderWidth:2,tension:.25});
+    const pts=m.arizalar.filter(d=>t.tarih.includes(d)).map(d=>({x:d,y:t.saglik[t.tarih.indexOf(d)]}));
+    ds.push({label:'Gerçek arıza',data:pts,type:'scatter',pointStyle:'crossRot',pointRadius:8,borderWidth:3,borderColor:'#ef4444',backgroundColor:'#ef4444'});
+  } else {
+    ds.push({label:STR[mt],data:t[mt],borderColor:'#22c55e',backgroundColor:'rgba(34,197,94,.12)',fill:true,pointRadius:0,borderWidth:2,tension:.25});
+  }
+  chart('cizimTrend',{type:'line',data:{labels:t.tarih,datasets:ds},options:{
+    responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{display:true}},
+    scales:{x:{ticks:{maxTicksLimit:12,maxRotation:0}},
+      y:mt==='saglik'?{min:0,max:100,title:{display:true,text:'Sağlık'}}:{title:{display:true,text:STR[mt]+' ('+SBR[mt]+')'}}}}});
+}
+function makineGez(d){ const i=M.findIndex(m=>m.id===aktifMakine); renderMakine(M[(i+d+M.length)%M.length].id); }
+
+/* ---------------- GÖSTERGE ---------------- */
+function renderGosterge(){
+  const d=VERI.dagilim;
+  const lbl=d.hist_kenar.slice(0,-1).map((x,i)=>x+'–'+d.hist_kenar[i+1]);
+  const hc=d.hist_kenar.slice(0,-1).map(x=>{const mid=x+5;return mid>=70?'#22c55e':mid>=50?'#eab308':mid>=30?'#f97316':'#ef4444';});
+  chart('cizimHist',{type:'bar',data:{labels:lbl,datasets:[{data:d.hist,backgroundColor:hc,borderRadius:5}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{title:{display:true,text:'Sağlık skoru'}},y:{title:{display:true,text:'Makine sayısı'},beginAtZero:true}}}});
+
+  chart('cizimSensor',{type:'bar',data:{labels:d.sensor_onem.map(s=>s.sensor),
+    datasets:[{data:d.sensor_onem.map(s=>s.pay),backgroundColor:'#3b82f6',borderRadius:5}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>c.raw+'% katkı'}}},scales:{x:{title:{display:true,text:'Anomali katkısı (%)'},beginAtZero:true}}}});
+
+  const mk=Object.keys(d.model_saglik);
+  chart('cizimModel',{type:'bar',data:{labels:mk,datasets:[{data:mk.map(k=>d.model_saglik[k]),
+    backgroundColor:mk.map(k=>d.model_saglik[k]>=70?'#22c55e':'#eab308'),borderRadius:5}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,title:{display:true,text:'Ort. sağlık'}}}}});
+
+  const yk=Object.keys(d.yas_saglik);
+  chart('cizimYas',{type:'bar',data:{labels:yk.map(k=>k+' yaş'),datasets:[{data:yk.map(k=>d.yas_saglik[k]),
+    backgroundColor:yk.map(k=>d.yas_saglik[k]>=70?'#22c55e':'#eab308'),borderRadius:5}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,title:{display:true,text:'Ort. sağlık'}}}}});
+}
+
+/* ---------------- ANALİZ ---------------- */
+function renderAnaliz(){
+  const v=VERI.dogrulama;
+  const gr=$('#analiz-grafikler');
+  if(!v){ $('#analiz-metrik').innerHTML='<div class="not-kutu" style="grid-column:1/-1">Yüklenen veri için doğrulama hesaplanmaz — model tamamen <b>etiketsiz</b> çalışır. Erken-yakalama doğrulaması (arızadan ne kadar önce uyardığı) yalnızca gömülü veri setinde gösterilir; sahada bu adım gerekmez.</div>'; gr.classList.add('gizli'); return; }
+  gr.classList.remove('gizli');
+  $('#analiz-metrik').innerHTML=[
+    ['Yakalanan arıza (İzle)',v.izle.yakalama+'%','var(--yesil)','3 gün içinde işaret veren'],
+    ['Ortalama erken uyarı',v.izle.lead+' saat','var(--mavi)','arızadan önce (medyan)'],
+    ['Aksiyon alarmı (Uyarı)',v.uyari.yakalama+'%','var(--turuncu)','yanlış alarm sadece %'+v.uyari.yanlis_alarm],
+    ['Isolation Forest uyumu',v.iso_orani+'%','var(--mavi)','bağımsız ML doğrulaması']
+  ].map(([e,val,c,alt])=>`<div class="metrik"><div class="v" style="color:${c}">${val}</div>
+     <div class="e">${e}</div><div class="e" style="opacity:.7">${alt}</div></div>`).join('');
+
+  const e=[...v.egri].sort((a,b)=>a.yanlis_alarm-b.yanlis_alarm);
+  chart('cizimEgri',{type:'line',data:{datasets:[{label:'Yakalama',data:e.map(p=>({x:p.yanlis_alarm,y:p.yakalama})),
+    borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.15)',fill:true,pointRadius:3,tension:.2}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>`Yanlış alarm %${c.parsed.x} → yakalama %${c.parsed.y}`}}},
+      scales:{x:{type:'linear',title:{display:true,text:'Yanlış alarm oranı (%)'},beginAtZero:true},
+        y:{title:{display:true,text:'Yakalanan arıza (%)'},min:0,max:105}}}});
+
+  const o=v.ornek;
+  $('#ornek-alt').textContent=`Makine #${o.makine} — ${o.komponent} arızası (${o.ariza_an}). Sağlık skoru arızadan önce düşüyor.`;
+  const ai=enYakinIndeks(o.tarih,o.ariza_an);
+  chart('cizimOrnek',{type:'line',data:{labels:o.tarih,datasets:[
+    {label:'Sağlık',data:o.saglik,borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.12)',fill:true,pointRadius:0,borderWidth:2,yAxisID:'y',tension:.25},
+    {label:'Titreşim',data:o.vibration,borderColor:'#f97316',pointRadius:0,borderWidth:2,yAxisID:'y2',tension:.25},
+    {label:'Arıza anı',data:ai>=0?[{x:o.tarih[ai],y:0},{x:o.tarih[ai],y:100}]:[],type:'line',borderColor:'#ef4444',borderWidth:2,borderDash:[5,4],pointRadius:0,yAxisID:'y'}
+  ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    scales:{x:{ticks:{maxTicksLimit:8,maxRotation:0}},
+      y:{position:'left',min:0,max:100,title:{display:true,text:'Sağlık'}},
+      y2:{position:'right',title:{display:true,text:'Titreşim'},grid:{drawOnChartArea:false}}}}});
+}
+function enYakinIndeks(tarihler,arizaAn){
+  const p=s=>{const m=s.match(/(\d\d)-(\d\d)\s+(\d\d):(\d\d)/);return m?((+m[1]*31+ +m[2])*24+ +m[3])*60+ +m[4]:0;};
+  const hedef=p(arizaAn.slice(5)); let en=-1,fark=1e9;
+  tarihler.forEach((t,i)=>{const d=Math.abs(p(t)-hedef);if(d<fark){fark=d;en=i;}});
+  return en;
+}
+
+/* ---------------- SİMÜLASYON ---------------- */
+function renderSim(){
+  if(!$('#sim-sliderlar').children.length){
+    $('#sim-sliderlar').innerHTML=SENS.map(s=>{const r=VERI.simulator.ref[s];
+      return `<div class="slider-sat"><label>${STR[s]} <span><span class="v" id="sv-${s}">${r.med}</span> ${SBR[s]}</span></label>
+        <input type="range" id="sl-${s}" min="${r.min}" max="${r.max}" step="${((r.max-r.min)/200).toFixed(2)}" value="${r.med}" oninput="simHesapla()"></div>`;}).join('');
+  }
+  simHesapla();
+}
+function simSifirla(){ SENS.forEach(s=>$('#sl-'+s).value=VERI.simulator.ref[s].med); simHesapla(); }
+function simHesapla(){
+  const ref=VERI.simulator.ref; let kare=0; const zlar={};
+  SENS.forEach(s=>{const val=+$('#sl-'+s).value; $('#sv-'+s).textContent=val.toFixed(1);
+    const z=(val-ref[s].med)/ref[s].mad; zlar[s]=z; kare+=z*z;});
+  const zc=Math.sqrt(kare/SENS.length);
+  const cp=VERI.simulator.capa, h=interpHealth(zc,cp.z,cp.saglik);
+  $('#sim-ring').innerHTML=ring(h);
+  $('#sim-rozet').innerHTML=rozet(sev(h));
+  $('#sim-zbarlar').innerHTML=SENS.map(s=>{const z=zlar[s],c=zRenk(z),w=Math.min(Math.abs(z)/4,1)*50;
+    return `<div class="zsat"><span class="ad">${STR[s]}</span><div class="zbar"><span class="orta"></span>
+      <i style="background:${c};${z>=0?'left:50%':'right:50%'};width:${w}%"></i></div>
+      <span style="width:46px;text-align:right;color:${c};font-weight:700">${z>0?'+':''}${z.toFixed(1)}σ</span></div>`;}).join('');
+}
+function interpHealth(x,xs,ys){
+  if(x<=xs[0])return ys[0]; if(x>=xs[xs.length-1])return ys[ys.length-1];
+  for(let i=0;i<xs.length-1;i++) if(x>=xs[i]&&x<=xs[i+1]){const t=(x-xs[i])/(xs[i+1]-xs[i]);return ys[i]+t*(ys[i+1]-ys[i]);}
+  return ys[ys.length-1];
+}
+
+/* ================= CSV / JSON YÜKLEME (tarayıcıda analiz) ================= */
+function csvSatir(line){ const out=[]; let cur='',q=false;     // tırnaklı alanları doğru ayır
+  for(let i=0;i<line.length;i++){ const c=line[i];
+    if(q){ if(c==='"'){ if(line[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; }
+    else if(c==='"')q=true; else if(c===','){out.push(cur);cur='';} else cur+=c; }
+  out.push(cur); return out; }
+function csvAyristir(metin){
+  const sat=metin.split(/\r?\n/).filter(s=>s.trim().length);
+  const bas=csvSatir(sat[0]).map(h=>h.trim());
+  const veri=new Array(sat.length-1);
+  for(let i=1;i<sat.length;i++){ const h=csvSatir(sat[i]); const o={}; for(let j=0;j<bas.length;j++)o[bas[j]]=(h[j]||'').trim(); veri[i-1]=o; }
+  return {bas,veri};
+}
+function ortalama(a){ let s=0; for(const v of a)s+=v; return s/a.length; }
+function medyan(a){ const b=[...a].sort((x,y)=>x-y),n=b.length; return n%2?b[(n-1)/2]:(b[n/2-1]+b[n/2])/2; }
+function yuzdelik(a,q){ const b=[...a].sort((x,y)=>x-y),i=(b.length-1)*q/100,lo=Math.floor(i),hi=Math.ceil(i); return lo===hi?b[lo]:b[lo]+(b[hi]-b[lo])*(i-lo); }
+function madDeg(a,med){ return medyan(a.map(v=>Math.abs(v-med)))*1.4826+1e-9; }
+function ortVek(X){ const n=X.length,d=X[0].length,m=new Array(d).fill(0); for(const r of X)for(let j=0;j<d;j++)m[j]+=r[j]; return m.map(v=>v/n); }
+function kovar(X,mu){ const n=X.length,d=mu.length,C=Array.from({length:d},()=>new Array(d).fill(0));
+  for(const r of X){ const e=new Array(d); for(let j=0;j<d;j++)e[j]=r[j]-mu[j]; for(let a=0;a<d;a++)for(let b=0;b<d;b++)C[a][b]+=e[a]*e[b]; }
+  for(let a=0;a<d;a++)for(let b=0;b<d;b++)C[a][b]/=(n-1); return C; }
+function tersMat(A){ const n=A.length,M=A.map((r,i)=>[...r,...Array.from({length:n},(_,j)=>i===j?1:0)]);
+  for(let c=0;c<n;c++){ let p=c; for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r; const tmp=M[c];M[c]=M[p];M[p]=tmp;
+    const pv=M[c][c]||1e-9; for(let j=0;j<2*n;j++)M[c][j]/=pv;
+    for(let r=0;r<n;r++)if(r!==c){const f=M[r][c];for(let j=0;j<2*n;j++)M[r][j]-=f*M[c][j];} }
+  return M.map(r=>r.slice(n)); }
+function mahaDeg(r,mu,Ci){ const d=r.length,e=new Array(d); for(let j=0;j<d;j++)e[j]=r[j]-mu[j]; let s=0;
+  for(let a=0;a<d;a++){let t=0;for(let b=0;b<d;b++)t+=e[b]*Ci[b][a];s+=t*e[a];} return Math.sqrt(Math.max(s,0)); }
+function hareketli(dizi,p){ const n=dizi.length,ort=new Array(n),std=new Array(n);
+  for(let i=0;i<n;i++){ const a=Math.max(0,i-p+1),w=i-a+1; let s=0; for(let k=a;k<=i;k++)s+=dizi[k]; const m=s/w; ort[i]=m;
+    if(w<2)std[i]=0; else{ let q=0; for(let k=a;k<=i;k++)q+=(dizi[k]-m)*(dizi[k]-m); std[i]=Math.sqrt(q/(w-1)); } }
+  return {ort,std}; }
+function ikiHane(n){ return n<10?'0'+n:''+n; }
+function tarihStr(d){ return d.getFullYear()+'-'+ikiHane(d.getMonth()+1)+'-'+ikiHane(d.getDate())+' '+ikiHane(d.getHours())+':'+ikiHane(d.getMinutes()); }
+
+function rulHesaplaJS(saglikGun){   // Python rul_hesapla'nın tarayıcı karşılığı
+  const h0arr=(saglikGun||[]).filter(v=>v!=null&&isFinite(v));
+  const bos={durum:'yetersiz veri',rul:null,rul_uyari:null,band:null,egim:null};
+  if(h0arr.length<6) return bos;
+  const h=h0arr.slice(-Math.min(h0arr.length,14));
+  const sl=[]; for(let i=0;i<h.length;i++)for(let j=i+1;j<h.length;j++)sl.push((h[j]-h[i])/(j-i)); sl.sort((a,b)=>a-b);
+  const med=a=>{const n=a.length;return n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2;};
+  const egim=med(sl), h0=med(h.slice(-3).slice().sort((a,b)=>a-b));
+  const KRIT=30,UYARI=50,MAKS=180;
+  if(h0<=KRIT) return {durum:'kritik',rul:0,rul_uyari:0,band:[0,0],egim:+egim.toFixed(3)};
+  if(egim>=-0.25) return {durum:'stabil',rul:null,rul_uyari:null,band:null,egim:+egim.toFixed(3)};
+  const gun=L=> h0<=L?0:(h0-L)/(-egim);
+  const rk=gun(KRIT); if(rk>=MAKS) return {durum:'stabil',rul:null,rul_uyari:null,band:null,egim:+egim.toFixed(3)};
+  const ru=gun(UYARI);
+  const qf=p=>{const i=(sl.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return lo===hi?sl[lo]:sl[lo]+(sl[hi]-sl[lo])*(i-lo);};
+  const disp=Math.min(Math.max((qf(0.75)-qf(0.25))/(Math.abs(egim)+1e-9),0.15),1.5);
+  return {durum:'azalıyor',rul:+rk.toFixed(1),rul_uyari:+ru.toFixed(1),
+    band:[+Math.max(rk/(1+disp),0).toFixed(1),+Math.min(rk*(1+disp),MAKS).toFixed(1)],egim:+egim.toFixed(3)};
+}
+function analizYap(D){
+  const tel=D.telemetry;
+  if(!tel||!tel.length) throw new Error('Telemetri boş.');
+  tel.forEach(r=>{ r.machineID=+r.machineID; r._t=new Date(String(r.datetime).replace(' ','T')); SENS.forEach(s=>r[s]=+r[s]); });
+  tel.sort((a,b)=> a.machineID-b.machineID || a._t-b._t);
+  const grup={}; tel.forEach(r=>{ (grup[r.machineID]=grup[r.machineID]||[]).push(r); });
+  let REF=tel[0]._t; tel.forEach(r=>{ if(r._t>REF)REF=r._t; });
+  SENS.forEach(s=>{ for(const mid in grup){ const g=grup[mid],hh=hareketli(g.map(r=>r[s]),24); g.forEach((r,i)=>{ r[s+'_o']=hh.ort[i]; r[s+'_s']=hh.std[i]; }); } });
+  const feats=[]; SENS.forEach(s=>feats.push(s+'_o',s+'_s'));
+  const X=tel.map(r=>feats.map(f=>r[f]));
+  let mu=ortVek(X),C=kovar(X,mu),Ci=tersMat(C);
+  const A0=X.map(r=>mahaDeg(r,mu,Ci)),lim=yuzdelik(A0,95),Xin=X.filter((_,i)=>A0[i]<=lim);
+  mu=ortVek(Xin); C=kovar(Xin,mu); Ci=tersMat(C);
+  tel.forEach((r,i)=>r._A=mahaDeg(X[i],mu,Ci));
+  for(const mid in grup){ const g=grup[mid],ref={};
+    SENS.forEach(s=>{ const col=g.map(r=>r[s+'_o']),md=medyan(col); ref[s]={md,ma:madDeg(col,md)}; });
+    g.forEach(r=>{ let q=0; SENS.forEach(s=>{const z=(r[s+'_o']-ref[s].md)/ref[s].ma;q+=z*z;}); r._B=Math.sqrt(q/SENS.length); }); }
+  const Aa=tel.map(r=>r._A),Ba=tel.map(r=>r._B);
+  const zp=arr=>{const md=medyan(arr);return {md,iqr:(yuzdelik(arr,75)-yuzdelik(arr,25))/1.349+1e-9};};
+  const za=zp(Aa),zb=zp(Ba);
+  tel.forEach(r=>r._skor=Math.max((r._A-za.md)/za.iqr,(r._B-zb.md)/zb.iqr));
+  const skor=tel.map(r=>r._skor),P={}; [50,85,95,98,99.5,100].forEach(q=>P[q]=yuzdelik(skor,q));
+  const sc=[P[50],P[85],P[95],P[98],P[99.5],P[100]],hc=[96,82,70,50,30,4];
+  const saglikDeg=v=>{ if(v<=sc[0])return hc[0]; if(v>=sc[5])return hc[5];
+    for(let i=0;i<5;i++)if(v>=sc[i]&&v<=sc[i+1]){const t=(v-sc[i])/((sc[i+1]-sc[i])||1e-9);return hc[i]+t*(hc[i+1]-hc[i]);} return hc[5]; };
+  tel.forEach(r=>r._h=Math.max(0,Math.min(100,saglikDeg(r._skor))));
+  const ham={}; SENS.forEach(s=>{ const col=tel.map(r=>r[s]),md=medyan(col); ham[s]={md,ma:madDeg(col,md)}; });
+  const macMap={}; if(D.machines)D.machines.forEach(r=>macMap[+r.machineID]={model:r.model,age:+r.age});
+  const sonMaint={}; if(D.maint)D.maint.forEach(r=>{ const t=new Date(String(r.datetime).replace(' ','T')); if(t<=REF){ const mid=+r.machineID; (sonMaint[mid]=sonMaint[mid]||{}); if(!sonMaint[mid][r.comp]||t>sonMaint[mid][r.comp])sonMaint[mid][r.comp]=t; } });
+  const errSay={}; if(D.errors){ const t30=new Date(REF-30*864e5); D.errors.forEach(r=>{ const t=new Date(String(r.datetime).replace(' ','T')); if(t>t30&&t<=REF){const mid=+r.machineID;errSay[mid]=(errSay[mid]||0)+1;} }); }
+  const KOMP=['comp1','comp2','comp3','comp4'],KAD={comp1:'Komponent 1',comp2:'Komponent 2',comp3:'Komponent 3',comp4:'Komponent 4'};
+  const kompGun=mid=>{ const d={}; KOMP.forEach(c=>{ const t=sonMaint[mid]&&sonMaint[mid][c]; d[c]=t?Math.floor((REF-t)/864e5):999; }); return d; };
+  const sevAd=h=>h>=70?'Sağlıklı':h>=50?'İzle':h>=30?'Uyarı':'Kritik';
+  const oneriDeg=(h,zs,zv,rk,kg,ht)=>{ if(h>=70)return 'Rutin izleme yeterli. Değerler normal aralıkta.'; const p=[];
+    if(zv>=2){ const ek={vibration:'yatak/balans ve bağlantı kontrolü',pressure:'hidrolik/conta ve sızdırmazlık kontrolü',volt:'elektriksel bağlantı ve motor sargısı kontrolü',rotate:'tahrik/kayış ve rulman kontrolü'}[zs]||'inceleme'; p.push(STR[zs]+' normalin belirgin üzerinde — '+ek); }
+    if(kg[rk]>180)p.push(KAD[rk]+' bakım aralığı aşıldı ('+kg[rk]+' gün)');
+    if(ht>=3)p.push('Son 30 günde '+ht+' hata sinyali — yakından izleyin');
+    if(!p.length)p.push('Anomali tespit edildi — sensör trendlerini inceleyin');
+    return (h<30?'ACİL: ':h<50?'Planla: ':'Dikkat: ')+p.join('; ')+'.'; };
+  const makineler=[];
+  for(const mid in grup){ const g=grup[mid],son=g[g.length-1],h=son._h,sensorler={},z={};
+    SENS.forEach(s=>{ sensorler[s]=+son[s].toFixed(1); z[s]=+((son[s]-ham[s].md)/ham[s].ma).toFixed(2); });
+    let zs=SENS[0]; SENS.forEach(s=>{ if(Math.abs(z[s])>Math.abs(z[zs]))zs=s; });
+    const kg=kompGun(+mid); let rk=KOMP[0]; KOMP.forEach(c=>{ if(kg[c]>kg[rk])rk=c; });
+    const ht=errSay[mid]||0;
+    const guns={}; g.forEach(r=>{ const k=String(r.datetime).slice(0,10); if(!guns[k]){guns[k]={saglik:[]};SENS.forEach(s=>guns[k][s]=[]);} guns[k].saglik.push(r._h); SENS.forEach(s=>guns[k][s].push(r[s])); });
+    const tarih=Object.keys(guns).sort(),trend={tarih,saglik:tarih.map(k=>+ortalama(guns[k].saglik).toFixed(2))};
+    SENS.forEach(s=>trend[s]=tarih.map(k=>+ortalama(guns[k][s]).toFixed(2)));
+    const mm=macMap[mid]||{model:'—',age:0};
+    makineler.push({id:+mid,model:mm.model,yas:mm.age,saglik:+h.toFixed(1),seviye:sevAd(h),sensorler,z,
+      riskli_komponent:KAD[rk],komp_gun:kg,son_hatalar:ht,oneri:oneriDeg(h,zs,Math.abs(z[zs]),rk,kg,ht),
+      rul:rulHesaplaJS(trend.saglik),trend,
+      arizalar:D.failures?D.failures.filter(r=>+r.machineID===+mid).map(r=>String(r.datetime).slice(0,10)):[]});
+  }
+  makineler.sort((a,b)=>a.id-b.id);
+  const ss={'Sağlıklı':0,'İzle':0,'Uyarı':0,'Kritik':0}; makineler.forEach(m=>ss[m.seviye]++);
+  const kenar=[0,10,20,30,40,50,60,70,80,90,100],hist=new Array(10).fill(0);
+  makineler.forEach(m=>hist[Math.min(9,Math.max(0,Math.floor(m.saglik/10)))]++);
+  const modeller=[...new Set(makineler.map(m=>m.model))].sort(),model_saglik={};
+  modeller.forEach(md=>model_saglik[md]=+ortalama(makineler.filter(m=>m.model===md).map(m=>m.saglik)).toFixed(1));
+  const yb={'0-5':[],'6-10':[],'11-15':[],'16-20':[]};
+  makineler.forEach(m=>yb[m.yas<=5?'0-5':m.yas<=10?'6-10':m.yas<=15?'11-15':'16-20'].push(m.saglik));
+  const yas_saglik={}; Object.keys(yb).forEach(k=>yas_saglik[k]=yb[k].length?+ortalama(yb[k]).toFixed(1):0);
+  const anom=tel.filter(r=>r._skor>=P[98]),zn={};
+  SENS.forEach(s=>zn[s]=anom.length?ortalama(anom.map(r=>Math.abs((r[s+'_o']-ham[s].md)/ham[s].ma))):0);
+  const tzn=SENS.reduce((a,s)=>a+zn[s],0)||1;
+  const sensor_onem=SENS.map(s=>({sensor:STR[s],pay:+(zn[s]/tzn*100).toFixed(1)})).sort((a,b)=>b.pay-a.pay);
+  const simRef={}; SENS.forEach(s=>{ const col=tel.map(r=>r[s]),md=medyan(col); simRef[s]={med:+md.toFixed(2),mad:+madDeg(col,md).toFixed(3),min:+yuzdelik(col,0.2).toFixed(1),max:+yuzdelik(col,99.8).toFixed(1)}; });
+  const zc=tel.map(r=>{let q=0;SENS.forEach(s=>{const z=(r[s]-simRef[s].med)/simRef[s].mad;q+=z*z;});return Math.sqrt(q/SENS.length);});
+  const simCapa={z:[50,85,95,98,99.5,100].map(q=>+yuzdelik(zc,q).toFixed(3)),saglik:hc};
+  return {meta:{referans_an:tarihStr(REF),kaynak:'Yüklenen veri',yontem:'Unsupervised — tarayıcıda hesaplandı (etiketsiz).',
+      sensorler:SENS,sensor_tr:STR,sensor_birim:SBR,toplam_olcum:tel.length},
+    filo:{toplam:makineler.length,ort_saglik:+ortalama(makineler.map(m=>m.saglik)).toFixed(1),saglikli:ss['Sağlıklı'],izle:ss['İzle'],uyari:ss['Uyarı'],kritik:ss['Kritik']},
+    dagilim:{hist,hist_kenar:kenar,model_saglik,yas_saglik,sensor_onem},dogrulama:null,
+    rul:(()=>{ const az=makineler.filter(m=>m.rul&&(m.rul.durum==='azalıyor'||m.rul.durum==='kritik')&&m.rul.rul!=null).sort((a,b)=>a.rul.rul-b.rul.rul);
+      return {esik_kritik:30,esik_uyari:50,degerlendirme:null,
+        sayim:{azalan:makineler.filter(m=>m.rul&&m.rul.durum==='azalıyor').length,kritik:makineler.filter(m=>m.rul&&m.rul.durum==='kritik').length,stabil:makineler.filter(m=>m.rul&&m.rul.durum==='stabil').length},
+        liste:az.slice(0,12).map(m=>({id:m.id,saglik:m.saglik,seviye:m.seviye,rul:m.rul.rul,band:m.rul.band,durum:m.rul.durum}))}; })(),
+    simulator:{ref:simRef,capa:simCapa},makineler};
+}
+/* --- kolon eşleştirme: otomatik tahmin + (gerekirse) hazırlık paneli --- */
+const ES_GEREKLI=[['datetime','Tarih/zaman (datetime)'],['machineID','Makine no (machineID)'],
+  ['volt','Voltaj (volt)'],['rotate','Devir (rotate)'],['pressure','Basınç (pressure)'],['vibration','Titreşim (vibration)']];
+const ES_ES={datetime:['datetime','date','time','timestamp','tarih','zaman','dt'],
+  machineID:['machineid','makineid','machine','makine','unitid','unit','asset','assetid','equipment','ekipman','cihaz','id'],
+  volt:['volt','voltage','voltaj','gerilim'],
+  rotate:['rotate','rotation','rotational','rotationalspeed','rpm','devir','hiz','speed'],
+  pressure:['pressure','press','basinc','bar'],
+  vibration:['vibration','vibrasyon','titresim','vib']};
+function esNorm(s){ return String(s).toLowerCase()
+  .replace(/ı/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g').replace(/ç/g,'c').replace(/ö/g,'o').replace(/ü/g,'u').replace(/i̇/g,'i')
+  .replace(/[^a-z0-9]/g,''); }
+function otomatikEs(bas){ const norm=bas.map(esNorm),m={};
+  for(const alan in ES_ES){ let bul='';
+    for(const sin of ES_ES[alan]){ const i=norm.findIndex(h=>h===sin); if(i>=0){bul=bas[i];break;} }
+    if(!bul)for(const sin of ES_ES[alan]){ const i=norm.findIndex(h=>h.includes(sin)); if(i>=0){bul=bas[i];break;} }
+    m[alan]=bul; }
+  return m; }
+function telAdayi(parsed){ let best=null,bs=-1;
+  parsed.forEach(p=>{ const m=otomatikEs(p.bas); let sc=0; for(const k in m)if(m[k])sc++; if(sc>bs){bs=sc;best=p;} });
+  return best; }
+function esHazirla(veri,m,opt){ opt=opt||{};   // kanonik formata getir (eşleştirme + hazırlama seçenekleri)
+  const num=x=>{ if(x==null)return NaN; let t=String(x).trim();
+    if(opt.virgul)t=t.replace(/\./g,'').replace(',','.'); return parseFloat(t); };
+  const sayac={}; let recs=[];
+  for(const r of veri){
+    let mid = opt.makineYok ? 1 : r[m.machineID];
+    if(mid==null||mid===''){ if(opt.makineYok)mid=1; else continue; }
+    let dt;
+    if(opt.tarihYok){ const k=String(mid); sayac[k]=sayac[k]||0; const b=new Date(2024,0,1,0,0,0); b.setHours(b.getHours()+sayac[k]++); dt=tarihStr(b); }
+    else { dt=r[m.datetime]; if(dt==null||dt===''||isNaN(new Date(String(dt).replace(' ','T')).getTime()))continue; }
+    const o={datetime:dt,machineID:mid}; SENS.forEach(s=>o[s]=num(r[m[s]])); recs.push(o);
+  }
+  if(opt.eksikDoldur){   // makine içinde zaman sıralı ileri+geri doldur
+    const byM={}; recs.forEach(o=>{(byM[o.machineID]=byM[o.machineID]||[]).push(o);}); recs=[];
+    for(const k in byM){ const a=byM[k]; a.sort((x,y)=>new Date(String(x.datetime).replace(' ','T'))-new Date(String(y.datetime).replace(' ','T')));
+      SENS.forEach(s=>{ let lv=NaN; a.forEach(o=>{if(isFinite(o[s]))lv=o[s];else if(isFinite(lv))o[s]=lv;});
+        lv=NaN; for(let i=a.length-1;i>=0;i--){if(isFinite(a[i][s]))lv=a[i][s];else if(isFinite(lv))a[i][s]=lv;} });
+      a.forEach(o=>recs.push(o)); }
+  }
+  return recs.filter(o=>SENS.every(s=>isFinite(o[s]))); }
+function esOpt(){ return {tarihYok:$('#es-tarihyok').checked,makineYok:$('#es-makineyok').checked,virgul:$('#es-virgul').checked,eksikDoldur:$('#es-doldur').checked}; }
+function esMap(){ const m={}; Object.keys(ES_ES).forEach(k=>{const el=$('#es-'+k); m[k]=el?el.value:'';}); return m; }
+function esOnizle(){ const e=window._es; if(!e)return; const opt=esOpt();
+  if($('#es-datetime'))$('#es-datetime').disabled=opt.tarihYok;
+  if($('#es-machineID'))$('#es-machineID').disabled=opt.makineYok;
+  const tel=esHazirla(e.aday.veri,esMap(),opt), cols=['datetime','machineID',...SENS];
+  let h=`<div style="font-size:12px;color:var(--soluk);margin-bottom:5px">Önizleme — ${e.aday.veri.length.toLocaleString('tr-TR')} satırdan <b style="color:${tel.length?'var(--yesil)':'#ef4444'}">${tel.length.toLocaleString('tr-TR')}</b> geçerli satır</div>`;
+  if(tel.length){ h+='<div style="overflow:auto;max-height:160px;border:1px solid var(--kenar);border-radius:8px"><table style="font-size:11px;border-collapse:collapse;width:100%"><tr>'+
+    cols.map(c=>`<th style="text-align:left;padding:4px 7px;border-bottom:1px solid var(--kenar);position:sticky;top:0;background:var(--panel2)">${c}</th>`).join('')+'</tr>'+
+    tel.slice(0,6).map(o=>'<tr>'+cols.map(c=>`<td style="padding:3px 7px;border-bottom:1px solid #1e2a3a">${typeof o[c]==='number'?(+o[c].toFixed(2)):o[c]}</td>`).join('')+'</tr>').join('')+'</table></div>'; }
+  $('#es-onizle').innerHTML=h; }
+function csvYukle(dosyalar){ dosyalar=[...dosyalar]; if(!dosyalar.length)return;
+  const js=dosyalar.find(f=>f.name.toLowerCase().endsWith('.json'));
+  yukleniyorAc(js?'JSON yükleniyor…':'Veri işleniyor…');
+  if(js){ const fr=new FileReader(); fr.onload=()=>{ try{ veriYukle(JSON.parse(fr.result),'JSON · '+js.name); }catch(e){ hataGoster('JSON okunamadı: '+e.message); } }; fr.readAsText(js); return; }
+  let kalan=dosyalar.length; const parsed=[];
+  dosyalar.forEach(f=>{ const fr=new FileReader(); fr.onload=()=>{ try{ const a=csvAyristir(fr.result); parsed.push({name:f.name,bas:a.bas,veri:a.veri}); }catch(e){console.error(e);} if(--kalan===0)setTimeout(()=>siniflaVeBaslat(parsed),30); }; fr.readAsText(f); }); }
+function siniflaVeBaslat(parsed){ const D={},opt=new Set();
+  parsed.forEach(p=>{ const s=new Set(p.bas.map(esNorm));
+    if(s.has('failure')){D.failures=p.veri;opt.add(p);}
+    else if(s.has('errorid')||s.has('error')){D.errors=p.veri;opt.add(p);}
+    else if(s.has('comp')&&!s.has('vibration')){D.maint=p.veri;opt.add(p);}
+    else if(s.has('model')&&s.has('age')&&!s.has('vibration')){D.machines=p.veri;opt.add(p);} });
+  const kalanlar=parsed.filter(p=>!opt.has(p));
+  const aday=telAdayi(kalanlar.length?kalanlar:parsed);
+  if(!aday){ hataGoster('Telemetri dosyası bulunamadı. En az tarih, makine no ve sensör kolonları gereklidir.'); return; }
+  const m=otomatikEs(aday.bas),eksik=Object.keys(ES_ES).filter(k=>!m[k]);
+  if(eksik.length===0){ D.telemetry=esHazirla(aday.veri,m,{}); csvBitir(D); }   // tam eşleşti → otomatik
+  else eslestirAc(aday,m,D);                                                // eksik → panel
+}
+function eslestirAc(aday,m,D){ window._es={aday,D};
+  const opt=h=>'<option value="">— seç —</option>'+aday.bas.map(b=>`<option value="${b}"${b===h?' selected':''}>${b}</option>`).join('');
+  $('#es-satirlar').innerHTML=ES_GEREKLI.map(([k,et])=>
+    `<div style="display:flex;align-items:center;gap:8px;margin-bottom:7px">
+       <div style="width:185px;font-size:13px">${et}</div>
+       <select id="es-${k}" onchange="esOnizle()" style="flex:1;background:var(--panel2);border:1px solid var(--kenar);color:var(--yazi);padding:5px 7px;border-radius:6px;font-family:inherit">${opt(m[k])}</select></div>`).join('');
+  $('#es-kaynak').textContent=aday.name+' · '+aday.veri.length.toLocaleString('tr-TR')+' satır';
+  ['es-tarihyok','es-makineyok','es-virgul','es-doldur'].forEach(id=>{const c=$('#'+id);if(c)c.checked=false;});
+  $('#es-uyari').textContent=''; yukleniyorKapat(); $('#eslestir').classList.remove('gizli'); esOnizle(); }
+function eslestirKapat(){ $('#eslestir').classList.add('gizli'); window._es=null; }
+function eslestirUygula(){ const e=window._es; if(!e)return; const opt=esOpt(),mm=esMap(); let bos=false;
+  SENS.forEach(s=>{ if(!mm[s])bos=true; });
+  if(!opt.tarihYok && !mm.datetime)bos=true;
+  if(!opt.makineYok && !mm.machineID)bos=true;
+  if(bos){ $('#es-uyari').textContent='Lütfen sensörleri ve gerekli alanları eşleştirin (yoksa ilgili seçeneği işaretleyin).'; return; }
+  const tel=esHazirla(e.aday.veri,mm,opt);
+  if(!tel.length){ $('#es-uyari').textContent='Geçerli satır üretilemedi — seçimleri/seçenekleri kontrol edin.'; return; }
+  e.D.telemetry=tel; eslestirKapat(); yukleniyorAc('Veri işleniyor…'); setTimeout(()=>csvBitir(e.D),30); }
+function csvBitir(D){ if(!D.telemetry||!D.telemetry.length){ hataGoster('Telemetri bulunamadı. Gerekli kolonlar: datetime, machineID, volt, rotate, pressure, vibration.'); return; }
+  try{ veriYukle(analizYap(D),Number(D.telemetry.length).toLocaleString('tr-TR')+' satır telemetri'); }
+  catch(e){ console.error(e); hataGoster('Analiz sırasında hata: '+e.message); } }
+function veriYukle(v,etiket){ if(!v||!v.makineler||!v.meta){ hataGoster('Geçersiz veri biçimi.'); return; }
+  VERI=v; veriBagla(); aktifMakine=null; window._trendM='saglik';
+  const sec=$('#m-sec'); if(sec)sec.innerHTML=''; if($('#m-metrik-btn'))$('#m-metrik-btn').innerHTML=''; if($('#sim-sliderlar'))$('#sim-sliderlar').innerHTML='';
+  $('#ref-an').textContent=VERI.meta.referans_an; $('#olcum').textContent=Number(VERI.meta.toplam_olcum).toLocaleString('tr-TR');
+  const dn=$('#demo-not'); dn.style.display=''; dn.textContent='✓ Yüklendi — '+etiket; dn.style.color='var(--yesil)'; dn.style.borderColor='#22c55e55'; dn.style.background='#22c55e14';
+  yukleniyorKapat(); goster('filo'); }
+function hataGoster(m){ yukleniyorKapat(); alert('⚠ '+m); }
+function yukleniyorAc(y){ $('#yukleniyor-yazi').textContent=y; $('#yukleniyor').classList.remove('gizli'); }
+function yukleniyorKapat(){ $('#yukleniyor').classList.add('gizli'); }
+
+/* ---------------- başlat ---------------- */
+$('#ref-an').textContent=VERI.meta.referans_an;
+$('#olcum').textContent=Number(VERI.meta.toplam_olcum).toLocaleString('tr-TR');
+$('#demo-not').title=VERI.meta.kaynak;
+goster('filo');
+</script>
+</body>
+</html>
